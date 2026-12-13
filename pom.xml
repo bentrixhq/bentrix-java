@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- Bentrix for Java: build with JDK 21 for a Java 21 client of a running Bentrix (net.bentrix, mcp/src).
+       On JDK 22 or later, Maven also builds the in-process engine (net.bentrix.engine, src).
+       That build targets Java 22 for the whole JAR, including the client. To produce a client JAR
+       that runs on Java 21, run `mvn clean package` with Maven itself running on JDK 21.
+       On either build, `mvn test` runs the mcp/test programs through JUnit 5 (mcp/junit). -->
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>net.bentrix</groupId>
+  <artifactId>bentrix</artifactId>
+  <version>0.3.906</version>
+  <packaging>jar</packaging>
+  <name>Bentrix SDK for Java</name>
+  <description>The Java client of Bentrix, and its engine in your own process.</description>
+  <url>https://bentrix.net/en/docs/sdk/java/</url>
+  <licenses>
+    <license>
+      <name>MIT</name>
+      <url>https://opensource.org/licenses/MIT</url>
+    </license>
+  </licenses>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>21</maven.compiler.release>
+    <junit.version>5.11.4</junit.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <sourceDirectory>mcp/src</sourceDirectory>
+    <testSourceDirectory>mcp/junit</testSourceDirectory>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.13.0</version>
+        <configuration>
+          <compilerArgs>
+            <arg>-Xlint:all</arg>
+          </compilerArgs>
+          <failOnWarning>true</failOnWarning>
+        </configuration>
+      </plugin>
+      <!-- The test programs are plain `main` classes of the default package (mcp/test); they are compiled with the tests and run, each in a process of its own, by ProgramsTest. -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>build-helper-maven-plugin</artifactId>
+        <version>3.6.0</version>
+        <executions>
+          <execution>
+            <id>programs</id>
+            <phase>generate-test-sources</phase>
+            <goals>
+              <goal>add-test-source</goal>
+            </goals>
+            <configuration>
+              <sources>
+                <source>mcp/test</source>
+              </sources>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.2</version>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- The engine through Java's Foreign Function and Memory API: JDK 22 or later, run with the flag enable-native-access=ALL-UNNAMED. -->
+    <profile>
+      <id>engine</id>
+      <activation>
+        <jdk>[22,)</jdk>
+      </activation>
+      <properties>
+        <maven.compiler.release>22</maven.compiler.release>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>build-helper-maven-plugin</artifactId>
+            <version>3.6.0</version>
+            <executions>
+              <execution>
+                <id>engine</id>
+                <phase>generate-sources</phase>
+                <goals>
+                  <goal>add-source</goal>
+                </goals>
+                <configuration>
+                  <sources>
+                    <source>src</source>
+                  </sources>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

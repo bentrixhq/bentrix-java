@@ -2,7 +2,9 @@
 // environment is Rust's, crates/bentrix-shell/src/agenttools/env.rs), so its observations, actions,
 // rewards and episodes are the ones every language reaches. The contract is Gymnasium's: reset(seed)
 // -> (observation, info); step(action) -> (observation, reward, terminated, truncated, info).
-package bentrix;
+package net.bentrix.engine;
+
+import net.bentrix.BentrixException;
 
 import java.util.LinkedHashMap;
 import java.util.List;

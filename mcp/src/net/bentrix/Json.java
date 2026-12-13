@@ -1,7 +1,7 @@
 // A small dependency-free JSON reader and writer: objects are LinkedHashMap<String, Object>, arrays
 // List<Object>, numbers Double (read whole: Double.parseDouble gives the double the engine wrote),
 // strings, booleans and null.
-package bentrix;
+package net.bentrix;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

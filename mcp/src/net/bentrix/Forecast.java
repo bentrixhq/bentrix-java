@@ -3,7 +3,7 @@
 // interval, its rule in form.elements) - put through forecast_put; and an evaluation's sheet waited on:
 // forecast_eval_make's answer is the run at once, or an ask the person answers in Bentrix's window, watched on the
 // bentrix://forecasts/eval event. A forecast never names its arrival: Bentrix stamps put_ms.
-package bentrix.mcp;
+package net.bentrix;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -133,27 +133,6 @@ public final class Forecast {
         return c.call("forecast_put_many", Map.of("bench", bench, "forecasts", specs, "all_or_nothing", allOrNothing));
     }
 
-    /** The person's No on the evaluation's sheet. Not a failure: nothing was made or fetched. */
-    public static final class DeclinedByThePerson extends RuntimeException {
-        public final String ask;
-
-        public DeclinedByThePerson(String ask) {
-            super("the person declined " + ask);
-            this.ask = ask;
-        }
-    }
-
-    /** A laboratory not made over the span, or a run that did not start on it, with Bentrix's why. */
-    public static final class EvalFailed extends RuntimeException {
-        public final String ask, why;
-
-        public EvalFailed(String ask, String why) {
-            super(why);
-            this.ask = ask;
-            this.why = why;
-        }
-    }
-
     /**
      * The run to drive, from forecast_eval_make's answer: its eval at once, or - over days the workbench's laboratory
      * does not hold - the person's answer on the sheet, watched on EVAL_EVENT: started answers the run's id; declined
@@ -184,8 +163,8 @@ public final class Forecast {
                     moved = true;
                     Object state = item.get("state");
                     if ("started".equals(state)) return ((Number) item.get("eval")).longValue();
-                    if ("declined".equals(state)) throw new DeclinedByThePerson(ask);
-                    if ("failed".equals(state)) throw new EvalFailed(ask, item.get("why") instanceof String w ? w : "the evaluation did not start");
+                    if ("declined".equals(state)) throw new DeclinedByThePersonException(ask);
+                    if ("failed".equals(state)) throw new EvalFailedException(ask, item.get("why") instanceof String w ? w : "the evaluation did not start");
                 }
             }
             idle = moved ? 0 : idle + 1;

@@ -2,12 +2,14 @@
 // a market order filled, the book read, a refusal in its words) and the Gym episode every binding runs,
 // printed as JSON for sdk/python/tests/test_crosslang.py.
 //
-//   javac -d out sdk/java/src/bentrix/*.java sdk/java/walk/Walk.java
+// This walk uses the in-process engine. Compile and run it with JDK 22 or later;
+// JDK 21 is sufficient for the MCP client alone, not for this example. From the workspace root:
+//   javac --release 22 -d out sdk/java/mcp/src/net/bentrix/*.java sdk/java/src/net/bentrix/engine/*.java sdk/java/walk/Walk.java
 //   java --enable-native-access=ALL-UNNAMED -Djava.library.path=<dir> -cp out Walk <empty directory>
-import bentrix.BentrixException;
-import bentrix.Json;
-import bentrix.Local;
-import bentrix.TradingEnv;
+import net.bentrix.BentrixException;
+import net.bentrix.Json;
+import net.bentrix.engine.Local;
+import net.bentrix.engine.TradingEnv;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

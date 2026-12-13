@@ -3,12 +3,13 @@
 // resource by its template, and runs the same Gym episode every binding runs - through the agents'
 // tools, over the wire - printed as JSON for sdk/python/tests/test_crosslang.py.
 //
-//   javac -d out sdk/java/src/bentrix/Json.java sdk/java/src/bentrix/BentrixException.java \
-//         sdk/java/mcp/src/bentrix/mcp/*.java sdk/java/mcp/walk/McpWalk.java
+//   javac -d out sdk/java/mcp/src/net/bentrix/*.java sdk/java/mcp/walk/McpWalk.java
 //   LOCALAPPDATA=<the serve's> java -cp out McpWalk
-import bentrix.Json;
-import bentrix.mcp.Bentrix;
-import bentrix.mcp.Client;
+import net.bentrix.BentrixException;
+import net.bentrix.ToolException;
+import net.bentrix.Json;
+import net.bentrix.Bentrix;
+import net.bentrix.Client;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,7 +18,7 @@ import java.util.Map;
 public final class McpWalk {
     private static void check(boolean held, String what) {
         if (!held) {
-            throw new Client.McpException("FAILED: " + what);
+            throw new BentrixException("FAILED: " + what);
         }
     }
 
@@ -31,14 +32,14 @@ public final class McpWalk {
 
     public static void main(String[] argv) {
         try (Bentrix b = Bentrix.connect("java-walk")) {
-            String bench = (String) at(b.workspace.getState(new Bentrix.WorkspaceApi.GetStateArgs()), "laboratories", 0, "benches", 0, "uri");
+            String bench = (String) at(b.workspace.getState(), "laboratories", 0, "benches", 0, "uri");
             String[] p = bench.replaceFirst("^bentrix://", "").split("/");
             Object book = b.trade.book(new Bentrix.TradeApi.BookArgs(p[0], p[1], p[3]));
             check(at(book, "positions") instanceof List<?>, "the book did not read: " + book);
             String said = "";
             try {
                 b.call("no_such_tool", null);
-            } catch (Client.McpException e) {
+            } catch (BentrixException e) {
                 said = e.getMessage();
             }
             check(said.contains("no_such_tool"), "a refusal did not say its tool: " + said);
@@ -58,7 +59,7 @@ public final class McpWalk {
                     break;
                 }
             }
-            b.strategy.envClose(new Bentrix.StrategyApi.EnvCloseArgs(env));
+            b.strategy.envClose(env);
             // A tool's own refusal (isError), not a request the wire refused.
             RuntimeException refusal = null;
             try {
@@ -66,7 +67,7 @@ public final class McpWalk {
             } catch (RuntimeException e) {
                 refusal = e;
             }
-            check(refusal instanceof Client.ToolException && refusal.getMessage().contains("No environment"), "a closed environment's step was not refused in its words: " + refusal);
+            check(refusal instanceof ToolException && refusal.getMessage().contains("No environment"), "a closed environment's step was not refused in its words: " + refusal);
             check(hashes.stream().distinct().count() > 1, "the episode traded nothing");
             Map<String, Object> episode = new LinkedHashMap<>();
             episode.put("start_ms", ((Double) at(start, "info", "start_ms")).longValue());
@@ -75,7 +76,7 @@ public final class McpWalk {
             // Double.toString writes the shortest digits that read back as the same double.
             System.out.println(Json.write(episode));
             System.out.println("PASS");
-        } catch (Client.McpException e) {
+        } catch (BentrixException e) {
             System.err.println(e.getMessage());
             System.exit(1);
         }

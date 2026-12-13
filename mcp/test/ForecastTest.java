@@ -1,10 +1,12 @@
 // A forecast's builder and an evaluation's sheet.
 //
-//   javac -d /tmp/fc sdk/java/mcp/src/bentrix/mcp/Forecast.java sdk/java/mcp/test/ForecastTest.java && java -cp /tmp/fc ForecastTest
+//   javac -d /tmp/fc sdk/java/mcp/src/net/bentrix/*.java sdk/java/mcp/test/ForecastTest.java && java -cp /tmp/fc ForecastTest
 //
 // Mutations (2026-11-08), each red: spec writing the timeframe whatever it is (the element form named an interval);
 // declined read as a failure (a decline was EvalFailed).
-import bentrix.mcp.Forecast;
+import net.bentrix.DeclinedByThePersonException;
+import net.bentrix.EvalFailedException;
+import net.bentrix.Forecast;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -68,14 +70,14 @@ public final class ForecastTest {
         try {
             Forecast.evalStarted(new Sheet(List.of(moved("bentrix://ask/2", "declined"))), ask, 0, 3);
             check(false, "a decline answered a run");
-        } catch (Forecast.DeclinedByThePerson e) {
+        } catch (DeclinedByThePersonException e) {
         } catch (RuntimeException e) {
             check(false, "a decline was EvalFailed");
         }
         try {
             Forecast.evalStarted(new Sheet(List.of(moved("bentrix://ask/2", "failed", "why", "the laboratory was not made"))), ask, 0, 3);
             check(false, "a failure answered a run");
-        } catch (Forecast.EvalFailed e) {
+        } catch (EvalFailedException e) {
             check(e.why.equals("the laboratory was not made"), "a failure lost its why");
         }
         try {

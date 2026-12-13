@@ -2,11 +2,10 @@
 // when a capability is added (Bentrix.java is the rest, from the catalogue). It speaks MCP revision
 // 2026-07-28 over Streamable HTTP with java.net.http: every request is its own POST carrying the protocol
 // version, the client's identity and its (empty) capabilities in _meta - the same wire as the Python
-// client's _runtime.py and the JavaScript client's client.js, field for field. JSON is bentrix.Json, the
+// client's _runtime.py and the JavaScript client's client.js, field for field. JSON is net.bentrix.Json, the
 // engine binding's own small reader and writer (no dependency).
-package bentrix.mcp;
+package net.bentrix;
 
-import bentrix.Json;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -40,64 +39,6 @@ public class Client implements AutoCloseable {
     public static final long BUSY = -40001;
     public static final int BUSY_RETRIES = 10;
     public static final long BUSY_WAIT_MAX_MS = 5000;
-
-    /** A refusal or a failure, in Bentrix's own words. */
-    public static class McpException extends RuntimeException {
-        public McpException(String message) {
-            super(message);
-        }
-    }
-
-    /** A JSON-RPC error: the request itself was refused. */
-    public static final class RpcException extends McpException {
-        public final long code;
-        /** The wait a busy answer names, in milliseconds; 0 when it names none. */
-        public final long retryAfterMs;
-
-        public RpcException(long code, String message) {
-            this(code, message, 0);
-        }
-
-        public RpcException(long code, String message, long retryAfterMs) {
-            super("[" + code + "] " + message);
-            this.code = code;
-            this.retryAfterMs = retryAfterMs;
-        }
-    }
-
-    /** A tool ran and answered isError: the product's own sentence, verbatim. */
-    public static final class ToolException extends McpException {
-        public final String tool;
-
-        public ToolException(String tool, String message) {
-            super(tool + ": " + message);
-            this.tool = tool;
-        }
-    }
-
-    public static final class NotRunningException extends McpException {
-        public NotRunningException(String message) {
-            super(message);
-        }
-    }
-
-    public static final class PairingRefusedException extends McpException {
-        public PairingRefusedException(String message) {
-            super(message);
-        }
-    }
-
-    public static final class IncompatibleCatalogueException extends McpException {
-        public IncompatibleCatalogueException(String message) {
-            super(message);
-        }
-    }
-
-    public static final class JobFailedException extends McpException {
-        public JobFailedException(String message) {
-            super(message);
-        }
-    }
 
     /** A call that asks the server to wait is given that long and this much more (found 2026-11-02:
      * wait_for beyond the client's own timeout ended in the client before the server could answer). */
@@ -187,7 +128,7 @@ public class Client implements AutoCloseable {
                 rep = pairs.isEmpty() ? "" : op + String.join("&", pairs);
             } else {
                 if (!values.containsKey(names)) {
-                    throw new McpException("the URI template " + template + " needs " + names);
+                    throw new BentrixException("the URI template " + template + " needs " + names);
                 }
                 rep = encode(scalar(values.get(names)));
             }
@@ -252,10 +193,10 @@ public class Client implements AutoCloseable {
         try {
             resp = http.send(req.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         } catch (java.io.IOException e) {
-            throw new McpException(method + ": " + e.getMessage());
+            throw new BentrixException(method + ": " + e.getMessage());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new McpException(method + ": interrupted");
+            throw new BentrixException(method + ": interrupted");
         }
         Map<String, Object> message;
         if (resp.headers().firstValue("Content-Type").orElse("").startsWith("text/event-stream")) {
@@ -299,7 +240,7 @@ public class Client implements AutoCloseable {
                 data.add(line.substring(5).stripLeading());
             }
         }
-        throw new McpException("the stream ended without a response");
+        throw new BentrixException("the stream ended without a response");
     }
 
     /** A tool by its wire name; null arguments are left out. */
@@ -316,7 +257,7 @@ public class Client implements AutoCloseable {
         }
         Map<String, Object> res = rpc("tools/call", params, name, timeout);
         if ("input_required".equals(res.get("resultType"))) {
-            throw new McpException(name + " needs input this client cannot give; answer it in Bentrix's window");
+            throw new BentrixException(name + " needs input this client cannot give; answer it in Bentrix's window");
         }
         StringBuilder text = new StringBuilder();
         if (res.get("content") instanceof List<?> parts) {
@@ -354,7 +295,7 @@ public class Client implements AutoCloseable {
         params.put("uri", uri);
         Map<String, Object> res = rpc("resources/read", params, uri);
         if (!(res.get("contents") instanceof List<?> contents) || contents.isEmpty() || !(obj(contents.get(0)).get("text") instanceof String text)) {
-            throw new McpException(uri + " answered no text content");
+            throw new BentrixException(uri + " answered no text content");
         }
         return Json.parse(text);
     }

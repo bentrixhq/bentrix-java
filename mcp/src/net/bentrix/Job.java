@@ -1,4 +1,4 @@
-package bentrix.mcp;
+package net.bentrix;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -45,16 +45,16 @@ public final class Job {
                 return r != null ? r : new LinkedHashMap<String, Object>();
             }
             if ("failed".equals(s) || "cancelled".equals(s)) {
-                throw new Client.JobFailedException("job " + handle + " " + s + ": " + st.getOrDefault("message", ""));
+                throw new JobFailedException("job " + handle + " " + s + ": " + st.getOrDefault("message", ""));
             }
             if (deadline != null && Instant.now().isAfter(deadline)) {
-                throw new Client.McpException("job " + handle + " is still " + s);
+                throw new BentrixException("job " + handle + " is still " + s);
             }
             try {
                 Thread.sleep(poll == null ? 500 : poll.toMillis());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new Client.McpException("job " + handle + ": interrupted");
+                throw new BentrixException("job " + handle + ": interrupted");
             }
         }
     }

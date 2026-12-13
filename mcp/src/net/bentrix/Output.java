@@ -3,7 +3,7 @@
 // series - checked as Bentrix checks it, a value outside its declared range refused in words and never clamped, and
 // put through output_put; and the person's meaning (output_meaning) set through output_meaning_set, never in a model's
 // file. An output never names its arrival: Bentrix stamps put_ms.
-package bentrix.mcp;
+package net.bentrix;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,13 +18,6 @@ public final class Output {
     public static final List<String> MEANING_WORDS = List.of("buy", "sell", "nothing", "up", "down", "flat", "in", "out", "close");
     /** An action's intents. */
     public static final List<String> INTENTS = List.of("buy", "sell", "close_buys", "close_sells", "nothing");
-
-    /** A refusal in Bentrix's words, raised before anything is sent. */
-    public static final class Refused extends IllegalArgumentException {
-        public Refused(String m) {
-            super(m);
-        }
-    }
 
     public final String kind, model, name, symbol;
     public final long anchorMs;
@@ -139,9 +132,9 @@ public final class Output {
     }
 
     static void inRange(String field, Object o, double[] range) {
-        if (!(o instanceof Number n) || !Double.isFinite(n.doubleValue())) throw new Refused(field + " " + o + " is not a number");
+        if (!(o instanceof Number n) || !Double.isFinite(n.doubleValue())) throw new OutputRefusedException(field + " " + o + " is not a number");
         double v = n.doubleValue();
-        if (range != null && (v < range[0] || v > range[1])) throw new Refused(field + " the output answers " + fmt(range[0]) + " to " + fmt(range[1]) + "; " + fmt(v) + " is outside it");
+        if (range != null && (v < range[0] || v > range[1])) throw new OutputRefusedException(field + " the output answers " + fmt(range[0]) + " to " + fmt(range[1]) + "; " + fmt(v) + " is outside it");
     }
 
     static String fmt(double v) {
@@ -159,9 +152,9 @@ public final class Output {
 
     /** Refuses what Bentrix would refuse, in its words. */
     public Output check() {
-        if (!label(model) || !label(name)) throw new Refused("the model and the output are [a-z0-9_]{1,32}");
-        if (!KINDS.contains(kind)) throw new Refused(kind + " is not one of the twelve kinds");
-        if (values.isEmpty()) throw new Refused("values holds no value");
+        if (!label(model) || !label(name)) throw new OutputRefusedException("the model and the output are [a-z0-9_]{1,32}");
+        if (!KINDS.contains(kind)) throw new OutputRefusedException(kind + " is not one of the twelve kinds");
+        if (values.isEmpty()) throw new OutputRefusedException("values holds no value");
         double[] range = range();
         List<?> names = fields.get("names") instanceof List<?> l ? l : List.of();
         boolean softmax = Boolean.TRUE.equals(fields.get("softmax"));
@@ -174,21 +167,21 @@ public final class Output {
                 case "event" -> inRange(f + ".score", v.get("score"), new double[] {0, 1});
                 case "position" -> inRange(f + ".target", v.get("target"), range);
                 case "classes" -> {
-                    if (names.isEmpty()) throw new Refused("names a classes output names its classes");
+                    if (names.isEmpty()) throw new OutputRefusedException("names a classes output names its classes");
                     for (Map.Entry<?, ?> e : ((Map<?, ?>) v.get("p")).entrySet()) {
-                        if (!names.contains(e.getKey())) throw new Refused(f + ".p " + e.getKey() + " is not one of the classes");
+                        if (!names.contains(e.getKey())) throw new OutputRefusedException(f + ".p " + e.getKey() + " is not one of the classes");
                         if (!softmax) inRange(f + ".p." + e.getKey(), e.getValue(), new double[] {0, 1});
                     }
                 }
                 case "series" -> {
-                    if (names.isEmpty()) throw new Refused("names a series output names its lines");
+                    if (names.isEmpty()) throw new OutputRefusedException("names a series output names its lines");
                 }
                 case "action" -> {
-                    if (!INTENTS.contains(v.get("intent"))) throw new Refused(f + ".intent " + v.get("intent") + " is not one of " + String.join(", ", INTENTS));
+                    if (!INTENTS.contains(v.get("intent"))) throw new OutputRefusedException(f + ".intent " + v.get("intent") + " is not one of " + String.join(", ", INTENTS));
                 }
                 case "text" -> {
                     String t = String.valueOf(v.get("text"));
-                    if (t.codePointCount(0, t.length()) > 2000) throw new Refused(f + ".text is longer than 2000 characters");
+                    if (t.codePointCount(0, t.length()) > 2000) throw new OutputRefusedException(f + ".text is longer than 2000 characters");
                 }
                 default -> {
                 }
@@ -247,13 +240,13 @@ public final class Output {
         /** Refuses a word that is not the product's, a threshold outside range, a label empty or over 24. */
         public Meaning check(double[] range) {
             for (String w : new String[] {highMeans, lowMeans})
-                if (w != null && !MEANING_WORDS.contains(w)) throw new Refused("\"" + w + "\" is not one of the meaning's words");
+                if (w != null && !MEANING_WORDS.contains(w)) throw new OutputRefusedException("\"" + w + "\" is not one of the meaning's words");
             for (Double t : new Double[] {actAbove, actBelow})
-                if (t != null && range != null && (t < range[0] || t > range[1])) throw new Refused("the output answers " + fmt(range[0]) + " to " + fmt(range[1]) + "; " + fmt(t) + " is outside it");
+                if (t != null && range != null && (t < range[0] || t > range[1])) throw new OutputRefusedException("the output answers " + fmt(range[0]) + " to " + fmt(range[1]) + "; " + fmt(t) + " is outside it");
             for (Map.Entry<String, String> e : labels.entrySet()) {
                 String l = e.getValue();
                 if (!MEANING_WORDS.contains(e.getKey()) || l == null || l.isEmpty() || l.codePointCount(0, l.length()) > 24)
-                    throw new Refused("the label \"" + l + "\" for " + e.getKey() + " is not a meaning word's, or is empty or longer than 24");
+                    throw new OutputRefusedException("the label \"" + l + "\" for " + e.getKey() + " is not a meaning word's, or is empty or longer than 24");
             }
             return this;
         }

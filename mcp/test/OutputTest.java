@@ -2,11 +2,12 @@
 // declared range is refused in words before anything is sent; three examples are three meanings; a put
 // never sends an arrival.
 //
-//   javac -d /tmp/oc sdk/java/mcp/src/bentrix/mcp/Forecast.java sdk/java/mcp/src/bentrix/mcp/Output.java sdk/java/mcp/test/OutputTest.java && java -cp /tmp/oc OutputTest
+//   javac -d /tmp/oc sdk/java/mcp/src/net/bentrix/*.java sdk/java/mcp/test/OutputTest.java && java -cp /tmp/oc OutputTest
 //
 // Mutation (2026-11-11), red: inRange not comparing - a 1.3 for a 0..1 output was sent.
-import bentrix.mcp.Forecast;
-import bentrix.mcp.Output;
+import net.bentrix.OutputRefusedException;
+import net.bentrix.Forecast;
+import net.bentrix.Output;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -38,7 +39,7 @@ public final class OutputTest {
         try {
             r.run();
             return false;
-        } catch (Output.Refused e) {
+        } catch (OutputRefusedException e) {
             return needle == null || e.getMessage().contains(needle);
         }
     }

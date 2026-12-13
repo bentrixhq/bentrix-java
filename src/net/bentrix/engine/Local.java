@@ -1,7 +1,10 @@
 // **Bentrix for Java**: the engine in your own process through its C ABI. A Local answers the agents'
 // tools by name - read, laboratory and paper, never a real account - with every answer JSON as the
 // catalogue describes it (Map, List, Double, String, Boolean).
-package bentrix;
+package net.bentrix.engine;
+
+import net.bentrix.Json;
+import net.bentrix.BentrixException;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;

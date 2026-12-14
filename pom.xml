@@ -9,7 +9,7 @@
 
   <groupId>net.bentrix</groupId>
   <artifactId>bentrix</artifactId>
-  <version>0.3.906</version>
+  <version>0.3.1130</version>
   <packaging>jar</packaging>
   <name>Bentrix SDK for Java</name>
   <description>The Java client of Bentrix, and its engine in your own process.</description>

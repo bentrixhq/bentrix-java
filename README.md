@@ -18,11 +18,11 @@ Everything is the one artifact `net.bentrix:bentrix` on Maven Central - the clie
 <dependency>
   <groupId>net.bentrix</groupId>
   <artifactId>bentrix</artifactId>
-  <version>0.3.906</version>
+  <version>0.3.1130</version>
 </dependency>
 ```
 
-With Gradle: `implementation("net.bentrix:bentrix:0.3.906")`.
+With Gradle: `implementation("net.bentrix:bentrix:0.3.1130")`.
 
 Or from a clone of this repository, compiled with your program:
 
